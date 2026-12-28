@@ -54,6 +54,7 @@ jobs:
             bash -s <<'CONTAINER_EOF'
           set -euxo pipefail
           bash generate.sh
+          chmod +x generate.sh
           printf '%s\n' \
             'Types: deb' \
             'URIs: http://deb.debian.org/debian' \
