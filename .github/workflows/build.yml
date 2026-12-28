@@ -45,33 +45,48 @@ jobs:
         env:
           CUSTOMOS_MIN_FREE_GIB: "20"
         run: |
-          docker run --privileged --rm \
+          set -euo pipefail
+          docker run --privileged --rm -i \
             --volume "$GITHUB_WORKSPACE:/work" \
             --workdir /work \
             --env CUSTOMOS_MIN_FREE_GIB \
             debian:bookworm \
-            bash -euxo pipefail -c '
-              bash generate.sh
-              printf '%s\n' \
-                'Types: deb' \
-                'URIs: http://deb.debian.org/debian' \
-                'Suites: bookworm bookworm-updates' \
-                'Components: main contrib non-free non-free-firmware' \
-                'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
-                '' \
-                'Types: deb' \
-                'URIs: http://deb.debian.org/debian-security' \
-                'Suites: bookworm-security' \
-                'Components: main contrib non-free non-free-firmware' \
-                'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
-                > /etc/apt/sources.list.d/debian.sources
-              bash scripts/prepare-host.sh
-              bash scripts/verify-phase1.sh
-              bash scripts/verify-phase2.sh
-              bash scripts/verify-phase3.sh
-              bash scripts/build-iso.sh
-              bash scripts/test-iso.sh ./*.iso
-            '
+            bash -s <<'CONTAINER_EOF'
+          set -euxo pipefail
+          bash generate.sh
+          printf '%s\n' \
+            'Types: deb' \
+            'URIs: http://deb.debian.org/debian' \
+            'Suites: bookworm bookworm-updates' \
+            'Components: main contrib non-free non-free-firmware' \
+            'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
+            '' \
+            'Types: deb' \
+            'URIs: http://deb.debian.org/debian-security' \
+            'Suites: bookworm-security' \
+            'Components: main contrib non-free non-free-firmware' \
+            'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg' \
+            > /etc/apt/sources.list.d/debian.sources
+          bash scripts/prepare-host.sh
+          bash scripts/verify-phase1.sh
+          bash scripts/verify-phase2.sh
+          bash scripts/verify-phase3.sh
+          bash scripts/build-iso.sh
+          bash scripts/test-iso.sh ./*.iso
+          CONTAINER_EOF
+          shopt -s nullglob
+          isos=(./*.iso)
+          checksums=(./*.iso.sha256)
+          if [[ "${#isos[@]}" -ne 1 ]]; then
+            echo "ERROR: expected exactly one ISO after build, found ${#isos[@]}" >&2
+            exit 1
+          fi
+          if [[ "${#checksums[@]}" -ne 1 ]]; then
+            echo "ERROR: expected exactly one ISO SHA256 file after build, found ${#checksums[@]}" >&2
+            exit 1
+          fi
+          ls -lh "${isos[0]}" "${checksums[0]}"
+          cat "${checksums[0]}"
 
       - name: Upload ISO and SHA256
         uses: actions/upload-artifact@v4
