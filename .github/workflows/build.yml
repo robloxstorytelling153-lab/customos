@@ -1,4 +1,4 @@
-# Build the CustomOS ISO in a privileged debian:bookworm container.
+# Build the Gamerz OS ISO in a privileged debian:bookworm container.
 # scripts/build-iso.sh runs lb config, lb bootstrap, lb chroot and
 # lb binary as named stages and fails the job naming the stage, so
 # a bootstrap or chroot failure is unmistakable in the log.
@@ -43,13 +43,13 @@ jobs:
 
       - name: Generate project and build ISO in privileged debian:bookworm container
         env:
-          CUSTOMOS_MIN_FREE_GIB: "20"
+          GAMERZ_MIN_FREE_GIB: "20"
         run: |
           set -euo pipefail
           docker run --privileged --rm -i \
             --volume "$GITHUB_WORKSPACE:/work" \
             --workdir /work \
-            --env CUSTOMOS_MIN_FREE_GIB \
+            --env GAMERZ_MIN_FREE_GIB \
             debian:bookworm \
             bash -s <<'CONTAINER_EOF'
           set -euxo pipefail
@@ -92,7 +92,7 @@ jobs:
       - name: Upload ISO and SHA256
         uses: actions/upload-artifact@v4
         with:
-          name: customos-iso
+          name: gamerz-iso
           path: |
             *.iso
             *.iso.sha256
